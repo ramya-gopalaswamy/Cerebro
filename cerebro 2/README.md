@@ -1,78 +1,97 @@
-# Project Cerebro
+# Cerebro product app
 
-Workflow accountability application for job seekers. Track daily goals (job applications + LeetCode), verify completion through API integrations, and get emotional feedback through an orb system.
+Dashboard, orb jars, daily tasks, morning verification, weekly journal, and emotion chatbot for [Project Cerebro](../README.md).
 
-## Project Structure
+The LangGraph planner, job matcher, verifier, and rewarder live in [`agentic workflow`](../agentic%20workflow). This folder is the product shell around that loop. The root [README](../README.md) has the full story, the award, and how both apps fit together.
 
+## Layout
+
+```text
+cerebro 2/
+├── backend/
+│   ├── app/            FastAPI app, routers, Joy / Sadness / Logic, JSON storage
+│   └── journal/        Claude weekly dialogue, chatbot, Freepik motivation image
+└── frontend/           Next.js App Router UI
 ```
-cerebro/
-├── backend/          # FastAPI backend
-├── frontend/         # React/Next.js frontend (to be implemented)
-└── data/            # User state JSON files
+
+## Run
+
+Python 3.11+, Node.js 18+. The frontend proxies `/api/*` to port **8003**.
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8003
 ```
 
-## Phase 1: Core Infrastructure ✅
+`backend/.env` is loaded by Pydantic. Names that matter:
 
-- ✅ FastAPI application setup
-- ✅ Basic routing structure
-- ✅ JSON file storage system
-- ✅ User state models (Pydantic)
-- ✅ Auth0 service structure (ready for integration)
+| Variable | Used for |
+| --- | --- |
+| `CLAUDE_API_KEY` | Journal dialogue and chatbot |
+| `FREEPIK_API_KEY` | Motivation image |
+| `JOB_API_KEY` | Adzuna listings. Empty falls back to sample jobs. |
+| `GMAIL_CREDENTIALS_PATH`, `GMAIL_TOKEN_PATH` | Real sent-mail checks. Empty falls back to a development count. |
+| `ELEVENLABS_API_KEY` | Server-side reference. Narration in the journal runs in the browser. |
+| `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET`, `AUTH0_AUDIENCE` | Home-page login |
+| `DATA_DIR` | JSON user state. Default `data/user_states`. |
 
-## Getting Started
+```bash
+cd frontend
+npm install
+npm install @auth0/nextjs-auth0
+npm run dev -- -p 3001
+```
 
-### Backend Setup
+`frontend/.env.local`:
 
-1. **Create virtual environment:**
-   ```bash
-   cd backend
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   ```
+```bash
+NEXT_PUBLIC_API_URL=http://localhost:8003
+NEXT_PUBLIC_ELEVENLABS_API_KEY=your-key
+```
 
-2. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
+- UI: http://localhost:3001
+- API docs: http://localhost:8003/docs
 
-3. **Set up environment variables:**
-   ```bash
-   cp .env.example .env
-   # Edit .env with your credentials
-   ```
+`@auth0/nextjs-auth0` is imported by `src/app/page.tsx` and `pages/api/auth/[...auth0].js` and is not in `package.json` yet. Install it before the home page will compile. Login is `/api/auth/login`.
 
-4. **Run the server:**
-   ```bash
-   uvicorn app.main:app --reload
-   ```
+## Daily use
 
-5. **Test the API:**
-   - Health check: http://localhost:8000/api/health
-   - API docs: http://localhost:8000/docs
+1. `POST /api/setup` with daily application and LeetCode targets. The UI setup form does this. Until a user exists, task and verification routes return 404.
+2. `POST /api/tasks/generate` builds today's jobs and problems. Pass `keywords` to change the search. The default is `frontend developer`.
+3. Do the work on LeetCode, LinkedIn, and Gmail. The morning check is what marks the day.
+4. `GET /api/verification/check-progress` counts applications and LeetCode work, then awards gold (target met) or blue (missed) orbs and a short line from Joy, Sadness, or Logic.
+5. Open `/journal` for the weekly conversation. Claude Haiku writes Anxiety, Anger, Sadness, Joy, and Logic from the week's stats. Each line can be spoken with ElevenLabs.
 
-## API Endpoints (Phase 1)
+Task routes use the `X-User-Id` header. Without it they use `demo_user`.
 
-- `GET /` - Root endpoint
-- `GET /api/health` - Health check
-- `GET /api/auth/me` - Get current user (placeholder)
-- `POST /api/auth/login` - Login (placeholder)
-- `GET /api/tasks/today` - Get today's tasks (placeholder)
-- `POST /api/tasks/generate` - Generate tasks (placeholder)
-- `GET /api/verification/check-progress` - Check progress (placeholder)
-- `POST /api/war-room/decide` - Decision helper (placeholder)
-- `GET /api/insights/weekly` - Weekly insights (placeholder)
+## Routes
 
-## Next Steps (Phase 2+)
+| Path | Page |
+| --- | --- |
+| `/` | Dashboard and memory jars |
+| `/onboarding` | First-run setup |
+| `/signup` | Sign up |
+| `/initialize` | Initialize |
+| `/joblandlandingpage` | JobLand landing |
+| `/journal` | Weekly emotion journal |
 
-- Phase 2: Task System (Job API, LeetCode integration)
-- Phase 3: Verification System (Gmail API, LeetCode checking)
-- Phase 4: Frontend (React/Next.js)
-- Phase 5: Advanced Features (War Room AI, Insights)
-- Phase 6: Polish
+## API
 
-## Development Notes
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/setup` | Create the user and save targets |
+| `GET` | `/api/tasks/today` | Today's tasks |
+| `POST` | `/api/tasks/generate` | Generate tasks |
+| `POST` | `/api/tasks/reset` | Roll to a new day |
+| `GET` | `/api/verification/check-progress` | Morning check and orbs |
+| `GET` | `/api/dashboard` | Jar counts |
+| `GET` | `/api/journal/summary` | Weekly stats and dialogue |
+| `POST` | `/api/chatbot` | Reply as one of the five characters |
+| `GET` | `/api/motivation-image` | Freepik image |
+| `POST` | `/api/war-room/decide` | Placeholder. LLM decision helper is not connected. |
+| `GET` | `/api/insights/weekly` | Placeholder. Analytics are not connected. |
 
-- Currently using `demo_user` as placeholder for user_id
-- Auth0 integration structure is ready but not fully implemented
-- All service integrations are stubbed with TODO comments
-- Data is stored in JSON files under `data/user_states/`
+`PHASE1_SUMMARY.md`, `PHASE2_SUMMARY.md`, `PHASE3_SUMMARY.md`, and `PHASE4_PROGRESS.md` are notes from the original build. `QUICK_START.md` still documents port 8000; use 8003 so it matches `frontend/next.config.js`.

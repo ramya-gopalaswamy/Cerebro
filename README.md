@@ -2,7 +2,7 @@
 
 **An autonomous system for goals. From goals to achievement.**
 
-Winner, Best Overall — [Agentic Orchestration Hack](https://agentic-orchestration-hack.devpost.com/)
+2nd place Winner, Best Overall — [Agentic Orchestration Hack](https://agentic-orchestration-hack.devpost.com/)
 
 [Devpost submission](https://devpost.com/software/project-cerebro) · Built by [Ramya Gopalaswamy](https://devpost.com/ramya-gopalaswamy)
 

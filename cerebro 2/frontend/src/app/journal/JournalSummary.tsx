@@ -57,20 +57,6 @@ function parseDialogue(summary: string | undefined | null): DialogueLine[] {
   });
 }
 
-const CHARACTER_VOICES = {
-  JOY: { voice_id: "EXAVITQu4vr4xnSDxMaL", stability: 0.2, similarity_boost: 0.7 }, // Nicole
-  ANGER: { voice_id: "TxGEqnHWrfWFTfGW9XjX", stability: 0.8, similarity_boost: 0.5 }, // Bill
-  ANXIETY: { voice_id: "MF3mGyEYCl7XYWbV9V6O", stability: 0.3, similarity_boost: 0.6 }, // Ethan
-  LOGIC: { voice_id: "pNInz6obpgDQGcFmaJgB", stability: 0.9, similarity_boost: 0.9 }, // Brian
-  SADNESS: { voice_id: "21m00Tcm4TlvDq8ikWAM", stability: 0.4, similarity_boost: 0.7 }, // Rachel
-};
-
-const ELEVENLABS_API_KEY = process.env.NEXT_PUBLIC_ELEVENLABS_API_KEY || "sk_864f9771a4a2c35f376f355c099bd3cdfaaf177eb686b1d7";
-
-function getVoiceMeta(agent: keyof typeof CHARACTER_VOICES) {
-  return CHARACTER_VOICES[agent] || CHARACTER_VOICES.LOGIC;
-}
-
 const JournalSummary: React.FC = () => {
   const [summary, setSummary] = useState("");
   const [stats, setStats] = useState<Stats | null>(null);
@@ -101,20 +87,13 @@ const JournalSummary: React.FC = () => {
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [isAudioLoading, setIsAudioLoading] = useState(false);
 
-  const fetchAudio = async (agent: keyof typeof CHARACTER_VOICES, speech: string) => {
+  const fetchAudio = async (agent: keyof typeof AGENT_META, speech: string) => {
     setIsAudioLoading(true);
-    const { voice_id, stability, similarity_boost } = getVoiceMeta(agent);
     try {
-      const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice_id}`, {
+      const res = await fetch("/api/tts", {
         method: "POST",
-        headers: {
-          "xi-api-key": ELEVENLABS_API_KEY,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          text: speech,
-          voice_settings: { stability, similarity_boost }
-        })
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: speech, agent }),
       });
       if (!res.ok) throw new Error("Failed to fetch audio");
       const blob = await res.blob();

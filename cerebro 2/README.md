@@ -34,7 +34,7 @@ uvicorn app.main:app --reload --port 8003
 | `FREEPIK_API_KEY` | Motivation image |
 | `JOB_API_KEY` | Adzuna listings. Empty falls back to sample jobs. |
 | `GMAIL_CREDENTIALS_PATH`, `GMAIL_TOKEN_PATH` | Real sent-mail checks. Empty falls back to a development count. |
-| `ELEVENLABS_API_KEY` | Server-side reference. Narration in the journal runs in the browser. |
+| `ELEVENLABS_API_KEY` | Server-only key for `POST /api/tts`. Do not put this in a `NEXT_PUBLIC_` variable. |
 | `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET`, `AUTH0_AUDIENCE` | Home-page login |
 | `DATA_DIR` | JSON user state. Default `data/user_states`. |
 
@@ -49,7 +49,6 @@ npm run dev -- -p 3001
 
 ```bash
 NEXT_PUBLIC_API_URL=http://localhost:8003
-NEXT_PUBLIC_ELEVENLABS_API_KEY=your-key
 ```
 
 - UI: http://localhost:3001
@@ -63,7 +62,7 @@ NEXT_PUBLIC_ELEVENLABS_API_KEY=your-key
 2. `POST /api/tasks/generate` builds today's jobs and problems. Pass `keywords` to change the search. The default is `frontend developer`.
 3. Do the work on LeetCode, LinkedIn, and Gmail. The morning check is what marks the day.
 4. `GET /api/verification/check-progress` counts applications and LeetCode work, then awards gold (target met) or blue (missed) orbs and a short line from Joy, Sadness, or Logic.
-5. Open `/journal` for the weekly conversation. Claude Haiku writes Anxiety, Anger, Sadness, Joy, and Logic from the week's stats. Each line can be spoken with ElevenLabs.
+5. Open `/journal` for the weekly conversation. Claude Haiku writes Anxiety, Anger, Sadness, Joy, and Logic from the week's stats. Each line is spoken through `POST /api/tts`, which keeps the ElevenLabs key on the server and applies request validation, rate limits, and character quotas.
 
 Task routes use the `X-User-Id` header. Without it they use `demo_user`.
 
@@ -90,6 +89,7 @@ Task routes use the `X-User-Id` header. Without it they use `demo_user`.
 | `GET` | `/api/dashboard` | Jar counts |
 | `GET` | `/api/journal/summary` | Weekly stats and dialogue |
 | `POST` | `/api/chatbot` | Reply as one of the five characters |
+| `POST` | `/api/tts` | Speak a line as Joy, Sadness, Anxiety, Anger, or Logic |
 | `GET` | `/api/motivation-image` | Freepik image |
 | `POST` | `/api/war-room/decide` | Placeholder. LLM decision helper is not connected. |
 | `GET` | `/api/insights/weekly` | Placeholder. Analytics are not connected. |

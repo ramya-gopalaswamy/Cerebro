@@ -190,8 +190,9 @@ npm run dev -- -p 3001
 
 ```bash
 NEXT_PUBLIC_API_URL=http://localhost:8003
-NEXT_PUBLIC_ELEVENLABS_API_KEY=your-key
 ```
+
+Keep `ELEVENLABS_API_KEY` in `cerebro 2/backend/.env` only. The browser calls `POST /api/tts`, and the backend adds the provider key.
 
 `@auth0/nextjs-auth0` is imported by the home page and by `pages/api/auth/[...auth0].js`, and it is not listed in `package.json` yet. Install it, and set the Auth0 variables, before `/` will compile. The login route is `/api/auth/login`.
 
@@ -207,7 +208,7 @@ Open http://localhost:3001.
 | `/joblandlandingpage/jobonboarding` | Job onboarding |
 | `/journal` | Weekly dialogue, with per-character ElevenLabs playback |
 
-Journal narration calls ElevenLabs from the browser, so the key is public to that client. Keep a dedicated key with a tight quota.
+Journal and chatbot narration call `POST /api/tts`. That endpoint validates the agent and text, applies per-client rate limits and character quotas, and forwards the request to ElevenLabs with the server-only `ELEVENLABS_API_KEY`.
 
 ### Product API
 
@@ -221,6 +222,7 @@ Journal narration calls ElevenLabs from the browser, so the key is public to tha
 | `GET` | `/api/dashboard` | Jar counts for the UI |
 | `GET` | `/api/journal/summary` | Weekly stats and the Claude dialogue |
 | `POST` | `/api/chatbot` | Reply in one emotion's voice |
+| `POST` | `/api/tts` | Speak a journal or chatbot line. Body: `{ "text", "agent" }`. |
 | `GET` | `/api/motivation-image` | Freepik image |
 | `GET` | `/api/health` | Health check |
 

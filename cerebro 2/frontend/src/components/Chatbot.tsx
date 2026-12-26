@@ -15,18 +15,19 @@ const AGENT_META: Record<Agent, { color: string; img: string }> = {
   JOY: { color: "yellow", img: "/assets/images/joyicon.png" },
   LOGIC: { color: "cyan", img: "/assets/images/logicicon.png" },
 };
-const CHARACTER_VOICES: Record<Agent, { voice_id: string; stability: number; similarity_boost: number }> = {
-  JOY: { voice_id: "EXAVITQu4vr4xnSDxMaL", stability: 0.2, similarity_boost: 0.7 },
-  ANGER: { voice_id: "TxGEqnHWrfWFTfGW9XjX", stability: 0.8, similarity_boost: 0.5 },
-  ANXIETY: { voice_id: "MF3mGyEYCl7XYWbV9V6O", stability: 0.3, similarity_boost: 0.6 },
-  LOGIC: { voice_id: "pNInz6obpgDQGcFmaJgB", stability: 0.9, similarity_boost: 0.9 },
-  SADNESS: { voice_id: "21m00Tcm4TlvDq8ikWAM", stability: 0.4, similarity_boost: 0.7 },
-};
-function getVoiceMeta(agent: Agent) {
-  return CHARACTER_VOICES[agent] || CHARACTER_VOICES.LOGIC;
+async function playAgentSpeech(agent: Agent, text: string, audioRef: React.MutableRefObject<HTMLAudioElement | null>) {
+  const res = await fetch("/api/tts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, agent }),
+  });
+  if (!res.ok) return;
+  const blob = await res.blob();
+  if (audioRef.current) audioRef.current.pause();
+  const audio = new Audio(URL.createObjectURL(blob));
+  audioRef.current = audio;
+  await audio.play();
 }
-
-const ELEVENLABS_API_KEY = process.env.NEXT_PUBLIC_ELEVENLABS_API_KEY || "sk_864f9771a4a2c35f376f355c099bd3cdfaaf177eb686b1d7";
 
 const Chatbot = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -53,27 +54,7 @@ const Chatbot = () => {
         setMessages((msgs) => [...msgs, { role: "agent", agent: reply.agent, text: reply.text }]);
         // Play audio for each agent
         if (reply.agent && reply.text) {
-          const { voice_id, stability, similarity_boost } = getVoiceMeta(reply.agent as Agent);
-          fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice_id}`,
-            {
-              method: "POST",
-              headers: {
-                "xi-api-key": ELEVENLABS_API_KEY,
-                "Content-Type": "application/json"
-              },
-              body: JSON.stringify({
-                text: reply.text,
-                voice_settings: { stability, similarity_boost }
-              })
-            }
-          )
-            .then(res => res.blob())
-            .then(blob => {
-              if (audioRef.current) audioRef.current.pause();
-              const audio = new Audio(URL.createObjectURL(blob));
-              audioRef.current = audio;
-              audio.play();
-            });
+          playAgentSpeech(reply.agent as Agent, reply.text, audioRef).catch(() => undefined);
         }
       }
     }

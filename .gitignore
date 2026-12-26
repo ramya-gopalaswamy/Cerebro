@@ -1,2 +1,17 @@
 node_modules/
-node_modules/
+.next/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Secrets
+.env
+.env.*
+!.env.example
+!**/.env.example
+**/.env
+**/.env.local
+**/credentials.json
+**/token.json

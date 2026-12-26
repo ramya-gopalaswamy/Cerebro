@@ -2,7 +2,7 @@
 from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
-from app.routers import auth, tasks, verification, war_room, insights, setup, dashboard
+from app.routers import auth, tasks, verification, war_room, insights, setup, dashboard, tts
 from journal.journal_api import router as journal_router
 from journal.chatbot_api import router as chatbot_router
 
@@ -33,6 +33,7 @@ app.include_router(verification.router, prefix="/api/verification", tags=["verif
 app.include_router(war_room.router, prefix="/api/war-room", tags=["war-room"])
 app.include_router(insights.router, prefix="/api/insights", tags=["insights"])
 app.include_router(dashboard.router, prefix="/api/dashboard", tags=["dashboard"])
+app.include_router(tts.router, prefix="/api", tags=["tts"])
 app.include_router(journal_router)
 app.include_router(chatbot_router)
 

@@ -1,6 +1,9 @@
 # Environment variables
 .env
 backend/.env
+frontend/.env.local
+backend/credentials.json
+backend/token.json
 
 # Python
 __pycache__/
